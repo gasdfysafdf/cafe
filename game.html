@@ -531,7 +531,7 @@ async function triggerStockLoss(){
 /* ---------- 액션 ---------- */
 // 재료를 올리는 순간 재고에서 바로 차감 (화면은 즉시 반영, DB 요청은 순서대로 처리)
 function add(id){const i=byI(id);if(!i||over||slots.length>=4||i.stock<=0)return;
-  i.stock--;slots.push(id);draw();dbq(Q.placeIng,.15);
+  i.stock--;slots.push(id);draw();dbq(Q.placeIng,.20);
   enqueue(async()=>{try{await rpc('place_ingredient',{p_username:ME,p_ingredient_id:id})}
     catch(e){const k=slots.lastIndexOf(id);if(k>=0)slots.splice(k,1);const t=byI(id);if(t)t.stock++;draw();onErr(e)}})}
 // 폐기: 이미 차감된 재료를 제조대에서 치우기만 함 (재고 변화 없음)
@@ -541,7 +541,7 @@ function clr(){
 }
 async function brew(){
   if(!slots.length)return toast('재료를 먼저 올려주세요!');if(tray.length>=4)return toast('완성 접시가 가득 찼어요. 서빙하세요!');
-  const used=[...slots];slots=[];draw();dbq(Q.brew,.15);
+  const used=[...slots];slots=[];draw();dbq(Q.brew,.35);
   try{const id=await rpc('brew_drink',{p_username:ME,p_used:used});
     if(id>0){tray.push(id);toast('✅ '+byM(id).name+' 완성! 주문한 손님을 클릭하세요')}else toast('💥 레시피에 없는 조합! 재료만 날렸어요')}
   catch(e){slots=used;onErr(e)}
@@ -550,12 +550,12 @@ async function serve(c){
   if(c.out||c.busy||gt-c.t0<2.5)return;const i=tray.indexOf(c.menu.id);
   if(i<0)return toast(`${c.menu.name} 을(를) 먼저 만들어 주세요!`);c.busy=1;
   const tip=Math.round(c.menu.price*.2*pat(c)/100);
-  try{gain=await rpc('serve_order',{p_username:ME,p_menu_id:c.menu.id,p_tip:tip});tray.splice(i,1);leave(c,true);sfx('customer');dbq(Q.serve,.15);toast(`+${fmt(gain)}원! (팁 ${fmt(tip)}원)`);await refresh()}
+  try{gain=await rpc('serve_order',{p_username:ME,p_menu_id:c.menu.id,p_tip:tip});tray.splice(i,1);leave(c,true);sfx('customer');dbq(Q.serve,.35);toast(`+${fmt(gain)}원! (팁 ${fmt(tip)}원)`);await refresh()}
   catch(e){c.busy=0;onErr(e)}}
 function pick(id){sel=id;drawShop()}
 function qc(id,d){qty[id]=Math.max(1,Math.min(30,(qty[id]||1)+d));sel=id;drawShop()}
 async function buy(id){const k=qty[id]||1;sel=id;
-  try{await rpc('buy_ingredient',{p_username:ME,p_ingredient_id:id,p_qty:k});toast(`✅ ${byI(id).name} ${k}개 구매!`);dbq(Q.buy,.5)}catch(e){onErr(e)}
+  try{await rpc('buy_ingredient',{p_username:ME,p_ingredient_id:id,p_qty:k});toast(`✅ ${byI(id).name} ${k}개 구매!`);dbq(Q.buy,.6)}catch(e){onErr(e)}
   await refresh()}
 function book(){dbq(Q.recipeBook,.5);openM('<h2>📜 레시피북</h2><table>'+menus.map(m=>`<tr><td>${m.icon||''} <b style="font-weight:400">${m.name}</b></td><td>${(rec[m.id]||[]).map(i=>byI(i).icon+byI(i).name).join(' → ')}</td><td>${fmt(m.price)}원</td></tr>`).join('')+'</table><span class="mb" data-sfx="recipe" onclick="closeM()">닫기</span>')}
 async function stats(title){
